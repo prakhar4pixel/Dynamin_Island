@@ -95,7 +95,7 @@ html, body {
   position: relative;
   /* Pure black — no backdrop-filter (it renders as a rectangle on XWayland) */
   background: #000;
-  border: 1.5px solid rgba(212,175,55,0.8);
+  border: 0.5px solid rgba(212,175,55,0.85);
   border-radius: 9999px;
   overflow: hidden;
   cursor: pointer;
@@ -111,7 +111,7 @@ html, body {
 }
 
 .island:hover {
-  border-color: rgba(255, 215, 0, 1);
+  border-color: rgba(255, 215, 0, 0.9);
 }
 
 /* ─── Collapsed (pill) state ────────────────────────── */
