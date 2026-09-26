@@ -108,12 +108,23 @@
             <path d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span class="panel-title" id="audioPanelTitle">Audio</span>
+          <!-- Mute toggle button -->
+          <button class="mute-btn" id="muteBtn" title="Toggle mute">
+            <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+              <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+              <path id="muteBtnWave" d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <line id="muteBtnLine" x1="3" y1="3" x2="21" y2="21" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" style="display:none"/>
+            </svg>
+          </button>
         </div>
+        <!-- Volume slider -->
         <div class="vol-slider-wrap">
           <svg class="vol-icon-sm" viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
-          <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
+          <input type="range" id="volSlider" min="0" max="100" value="65"
+                 class="vol-range" -webkit-app-region="no-drag">
           <svg class="vol-icon-sm" viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </div>
+        <!-- Mic status -->
         <div class="mic-viz" id="micViz">
           <span class="mic-label">MIC</span>
           <div class="mic-bars" id="micBars">

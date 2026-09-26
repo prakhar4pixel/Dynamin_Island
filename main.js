@@ -5,6 +5,8 @@ const { exec } = require('child_process');
 
 // ─── Force X11/XWayland so window positioning works on Wayland sessions ───────
 app.commandLine.appendSwitch('ozone-platform', 'x11');
+app.commandLine.appendSwitch('disable-gpu-vsync');          // silence VSync errors
+app.commandLine.appendSwitch('disable-software-rasterizer'); // prevent GPU fallback noise
 if (process.env.WAYLAND_DISPLAY) {
   process.env.GDK_BACKEND = 'x11';
 }
@@ -29,7 +31,7 @@ function createWindow() {
     height: WIN_H,
     frame: false,
     transparent: true,
-    backgroundColor: '#00000000',   // prevent yellow/white flash before CSS loads
+    backgroundColor: '#00000000',
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
@@ -222,6 +224,27 @@ ipcMain.on('set-clickthrough', (event, val) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setIgnoreMouseEvents(val, { forward: true });
   }
+});
+
+// ─── Volume / Mute IPC ────────────────────────────────────────────────────────
+ipcMain.on('set-volume', (event, pct) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  exec(`pactl set-sink-volume @DEFAULT_SINK@ ${clamped}%`, (err) => {
+    if (err) console.error('[Island] set-volume error:', err.message);
+    // Refresh audio state immediately so UI reflects change
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      getAudioInfo().then(info => mainWindow.webContents.send('audio-update', info));
+    }
+  });
+});
+
+ipcMain.on('toggle-mute', () => {
+  exec('pactl set-sink-mute @DEFAULT_SINK@ toggle', (err) => {
+    if (err) console.error('[Island] toggle-mute error:', err.message);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      getAudioInfo().then(info => mainWindow.webContents.send('audio-update', info));
+    }
+  });
 });
 
 // ─── App Lifecycle ────────────────────────────────────────────────────────────

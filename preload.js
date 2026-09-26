@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld('islandAPI', {
   resizeWindow: (w, h) => ipcRenderer.send('resize-window', { width: w, height: h }),
   setClickthrough: (val) => ipcRenderer.send('set-clickthrough', val),
   recenterWindow: () => ipcRenderer.send('recenter-window'),
+  setVolume: (pct) => ipcRenderer.send('set-volume', pct),
+  toggleMute: () => ipcRenderer.send('toggle-mute'),
 });

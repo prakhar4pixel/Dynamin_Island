@@ -24,7 +24,9 @@ const speakerWrap = document.getElementById('speakerWrap');
 const speakerIcon = document.getElementById('speakerIcon');
 const muteLine    = document.getElementById('muteLine');
 const volLabel    = document.getElementById('volLabel');
-const volFill     = document.getElementById('volFill');
+const volSlider   = document.getElementById('volSlider');   // real range input
+const muteBtn     = document.getElementById('muteBtn');
+const muteBtnLine = document.getElementById('muteBtnLine');
 const audioPanel  = document.getElementById('audioPanel');
 const audioPanelTitle = document.getElementById('audioPanelTitle');
 
@@ -160,9 +162,17 @@ function updateAudio(data) {
   const waves = speakerIcon.querySelectorAll('.wave');
   waves.forEach(w => { w.style.opacity = muted ? '0.2' : '1'; });
 
-  // Volume fill in panel
-  volFill.style.width = muted ? '0%' : `${volume}%`;
-  audioPanelTitle.textContent = muted ? '🔇 Audio — Muted' : `🔊 Audio · ${volume}%`;
+  // Volume slider — only update if user isn't dragging
+  if (document.activeElement !== volSlider) {
+    volSlider.value = muted ? 0 : volume;
+    volSlider.style.setProperty('--vol', `${muted ? 0 : volume}%`);
+  }
+
+  // Mute button state
+  if (muteBtnLine) muteBtnLine.style.display = muted ? 'block' : 'none';
+
+  // Panel title
+  audioPanelTitle.textContent = muted ? '🔇 Muted' : `🔊 ${volume}%`;
 
   state.audio = data;
 }
@@ -217,10 +227,18 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') collapse();
 });
 
-// ─── Double-click center dot → snap back to top-center ───
-document.getElementById('centerDot').addEventListener('dblclick', e => {
+// ─── Volume slider — drag to set system volume ────────────────────────
+volSlider.addEventListener('input', e => {
+  const pct = parseInt(e.target.value);
+  volSlider.style.setProperty('--vol', `${pct}%`);
+  volLabel.textContent = `${pct}%`;
+  window.islandAPI.setVolume(pct);
+});
+
+// ─── Mute toggle button ──────────────────────────────────────────
+muteBtn.addEventListener('click', e => {
   e.stopPropagation();
-  window.islandAPI.recenterWindow();
+  window.islandAPI.toggleMute();
 });
 
 // ─── Animate battery icon on hover ───────────────────

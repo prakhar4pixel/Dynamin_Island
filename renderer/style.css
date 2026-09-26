@@ -125,7 +125,6 @@ html, body {
 .island.expanded-battery {
   width: 320px;
   height: 160px;
-  /* top stays fully rounded, bottom also stays rounded → oval capsule */
   border-radius: 36px;
 }
 
@@ -394,11 +393,12 @@ html, body {
 }
 
 /* ─── Audio Panel ───────────────────────────────────── */
+/* ─── Audio Panel ───────────────────────────────────── */
 .vol-slider-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .vol-icon-sm {
@@ -407,20 +407,54 @@ html, body {
   flex-shrink: 0;
 }
 
-.vol-track {
+/* ── Range slider ── */
+.vol-range {
   flex: 1;
+  --vol: 65%;
+  -webkit-appearance: none;
+  appearance: none;
   height: 5px;
-  background: rgba(255,255,255,0.1);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--vol),
+    rgba(255,255,255,0.12) var(--vol),
+    rgba(255,255,255,0.12) 100%
+  );
+  outline: none;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
 }
+.vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.vol-range::-webkit-slider-thumb:hover { transform: scale(1.25); }
+.vol-range:active::-webkit-slider-thumb { transform: scale(1.4); }
 
-.vol-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent2), var(--accent));
-  border-radius: var(--radius-pill);
-  transition: width 0.4s var(--transition-spring);
+/* ── Mute button ── */
+.mute-btn {
+  background: rgba(255,255,255,0.08);
+  border: none;
+  border-radius: 8px;
+  padding: 4px 6px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  transition: background 0.2s ease, transform 0.15s ease;
+  -webkit-app-region: no-drag;
 }
+.mute-btn:hover { background: rgba(255,255,255,0.16); transform: scale(1.1); }
+.mute-btn:active { transform: scale(0.95); }
 
 /* ─── Mic Bars (equalizer) ──────────────────────────── */
 .mic-viz {
