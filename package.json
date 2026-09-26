@@ -1,0 +1,28 @@
+{
+  "name": "fedora-dynamic-island",
+  "version": "1.0.0",
+  "description": "A macOS Dynamic Island-inspired floating assistant for Fedora Linux",
+  "main": "main.js",
+  "scripts": {
+    "start": "GDK_BACKEND=x11 ELECTRON_OZONE_PLATFORM_HINT=x11 electron . --no-sandbox --ozone-platform=x11",
+    "dev":   "GDK_BACKEND=x11 ELECTRON_OZONE_PLATFORM_HINT=x11 electron . --no-sandbox --ozone-platform=x11 --inspect",
+    "build": "electron-builder --linux AppImage"
+  },
+  "keywords": ["linux", "fedora", "desktop", "dynamic-island", "electron"],
+  "author": "Fedora Dynamic Island",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "dependencies": {
+    "node-notifier": "^10.0.1"
+  },
+  "build": {
+    "appId": "com.fedora.dynamic-island",
+    "productName": "Fedora Dynamic Island",
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility"
+    }
+  }
+}
