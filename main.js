@@ -12,19 +12,17 @@ if (process.env.WAYLAND_DISPLAY) {
 }
 
 let mainWindow;
-let batteryInterval;
 let audioInterval;
 
 // ─── Window Creation ──────────────────────────────────────────────────────────
 function createWindow() {
   const display   = screen.getPrimaryDisplay();
   const panelH    = display.workArea.y;     // GNOME top panel height (e.g. 32)
-  const WIN_W     = 260;
+  const WIN_W     = 292;
   const WIN_H     = Math.max(28, panelH) || 32;
-  // Vertically center inside the panel; fall back to y=2 if no panel detected
-  const WIN_Y     = panelH > 0 ? Math.round((panelH - WIN_H) / 2) : 2;
+  const WIN_Y     = 0;  // Always flush with screen top edge (flat-top design)
 
-  console.log(`[Island] Panel height: ${panelH}px  window y=${WIN_Y}`);
+  console.log(`[Island] Panel height: ${panelH}px  window pinned at y=0`);
 
   mainWindow = new BrowserWindow({
     width: WIN_W,
@@ -52,11 +50,11 @@ function createWindow() {
 
   mainWindow.webContents.on('did-finish-load', () => {
     const sw  = screen.getPrimaryDisplay().bounds.width;
-    const cx  = Math.round(sw / 2 - WIN_W / 2);   // exact 50% horizontal center
-    mainWindow.setPosition(cx, WIN_Y, false);
+    const cx  = Math.round(sw * 0.75 - WIN_W / 2);
+    mainWindow.setPosition(cx, 0, false);   // y=0 always — flat top
     savedX = cx;
-    savedY = WIN_Y;
-    console.log(`[Island] Pinned at x=${cx} (50% of ${sw}px), y=${WIN_Y}`);
+    savedY = 0;
+    console.log(`[Island] Pinned at x=${cx} (75% of ${sw}px), y=0`);
     mainWindow.show();
   });
 
@@ -68,12 +66,11 @@ function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) {
       const sw  = screen.getPrimaryDisplay().bounds.width;
       const [w] = mainWindow.getSize();
-      const cx  = Math.round(sw / 2 - w / 2);
-      const [, y] = mainWindow.getPosition();
-      // Re-snap X to center immediately if user dragged horizontally
-      mainWindow.setPosition(cx, y, false);
+      const cx  = Math.round(sw * 0.75 - w / 2);
+      // Re-snap both X (75%) and Y (0) — top edge must stay flush
+      mainWindow.setPosition(cx, 0, false);
       savedX = cx;
-      savedY = y;
+      savedY = 0;
     }
   });
 
@@ -82,72 +79,53 @@ function createWindow() {
   screen.on('display-added', recenterWindow);
   screen.on('display-removed', recenterWindow);
 
-  startBatteryMonitor();
   startAudioMonitor();
-  listenSystemNotifications();
-}
-
-// ─── Battery Monitor ──────────────────────────────────────────────────────────
-function getBatteryInfo() {
-  try {
-    const capacityPath = '/sys/class/power_supply/BAT0/capacity';
-    const statusPath = '/sys/class/power_supply/BAT0/status';
-    const acPath = '/sys/class/power_supply/AC/online';
-
-    // Try BAT0, fallback BAT1
-    const batPaths = ['BAT0', 'BAT1'].map(b => `/sys/class/power_supply/${b}`);
-    let batDir = batPaths.find(p => fs.existsSync(p));
-
-    if (!batDir) return null;
-
-    const capacity = parseInt(fs.readFileSync(`${batDir}/capacity`, 'utf8').trim());
-    const status = fs.readFileSync(`${batDir}/status`, 'utf8').trim(); // Charging / Discharging / Full
-
-    let acOnline = false;
-    const acDirs = ['/sys/class/power_supply/AC', '/sys/class/power_supply/ACAD'];
-    const acDir = acDirs.find(p => fs.existsSync(p));
-    if (acDir) {
-      acOnline = fs.readFileSync(`${acDir}/online`, 'utf8').trim() === '1';
-    }
-
-    return { capacity, status, charging: acOnline || status === 'Charging' };
-  } catch (e) {
-    return null;
-  }
-}
-
-function startBatteryMonitor() {
-  const send = () => {
-    const info = getBatteryInfo();
-    if (info && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('battery-update', info);
-    }
-  };
-  send();
-  batteryInterval = setInterval(send, 5000);
 }
 
 // ─── Audio Monitor ────────────────────────────────────────────────────────────
 function getAudioInfo() {
   return new Promise(resolve => {
-    // Mic activity via pactl / pipewire
-    exec('pactl list sources short 2>/dev/null', (err, stdout) => {
-      const micActive = stdout && stdout.toLowerCase().includes('running');
-
-      exec('pactl list sinks short 2>/dev/null', (err2, stdout2) => {
-        const speakerActive = stdout2 && stdout2.toLowerCase().includes('running');
-
-        // Volume
-        exec("pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -oP '\\d+(?=%)' | head -1", (err3, vol) => {
-          const volume = parseInt(vol?.trim()) || 0;
-
-          // Muted?
-          exec("pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null", (err4, muteOut) => {
-            const muted = muteOut?.includes('yes');
-            resolve({ micActive, speakerActive, volume, muted });
-          });
+    // Primary: wpctl (PipeWire native)
+    exec('wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null', (err, volOut) => {
+      if (!err && volOut && volOut.trim()) {
+        const match  = volOut.match(/Volume:s*([d.]+)/);
+        const muted  = volOut.includes('[MUTED]');
+        const volume = match ? Math.round(parseFloat(match[1]) * 100) : 50;
+        exec('wpctl status 2>/dev/null', (_e2, statusOut) => {
+          const micActive     = !!(statusOut && statusOut.toLowerCase().includes('running'));
+          const speakerActive = !muted && volume > 0;
+          resolve({ micActive, speakerActive, volume, muted });
         });
-      });
+      } else {
+        // Fallback: amixer (ALSA)
+        exec('amixer get Master 2>/dev/null', (err2, amixOut) => {
+          if (!err2 && amixOut) {
+            const volMatch  = amixOut.match(/[(d+)%]/);
+            const muteMatch = amixOut.match(/[(on|off)]/);
+            const volume = volMatch  ? parseInt(volMatch[1])  : 50;
+            const muted  = muteMatch ? muteMatch[1] === 'off' : false;
+            resolve({ micActive: false, speakerActive: !muted && volume > 0, volume, muted });
+          } else {
+            resolve({ micActive: false, speakerActive: false, volume: 50, muted: false });
+          }
+        });
+      }
+    });
+  });
+}
+
+function getMusicInfo() {
+  return new Promise(resolve => {
+    exec('python3 ' + path.join(__dirname, 'get_mpris.py'), (err, stdout) => {
+      if (!err && stdout) {
+        try {
+          resolve(JSON.parse(stdout));
+        } catch(e) {
+          resolve(null);
+        }
+      } else {
+        resolve(null);
+      }
     });
   });
 }
@@ -155,8 +133,9 @@ function getAudioInfo() {
 function startAudioMonitor() {
   const send = async () => {
     const info = await getAudioInfo();
+    const musicInfo = await getMusicInfo();
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('audio-update', info);
+      mainWindow.webContents.send('audio-update', { ...info, musicInfo });
     }
   };
   send();
@@ -164,34 +143,7 @@ function startAudioMonitor() {
 }
 
 // ─── System Notifications Listener ───────────────────────────────────────────
-function listenSystemNotifications() {
-  // Watch for D-Bus notifications via notify-send wrapper or dbus-monitor
-  exec('which dbus-monitor', (err, out) => {
-    if (err || !out.trim()) return;
-
-    const proc = exec("dbus-monitor \"type='method_call',interface='org.freedesktop.Notifications',member='Notify'\"");
-    let buffer = '';
-
-    proc.stdout.on('data', data => {
-      buffer += data;
-      // Parse notification body
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-
-      const appLine = lines.find(l => l.includes('string ') && !l.includes('org.freedesktop'));
-      if (appLine) {
-        // debounce
-        const body = appLine.replace(/.*string "(.*)".*/, '$1').trim();
-        if (body && body.length > 1) {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('system-notification', { body });
-          }
-          buffer = ''; // flush
-        }
-      }
-    });
-  });
-}
+// Removed as per request
 
 // Saved drag position (updated whenever user drags the window)
 let savedX = null;
@@ -202,17 +154,17 @@ function recenterWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const sw  = screen.getPrimaryDisplay().bounds.width;
   const [w] = mainWindow.getSize();
-  const cx  = Math.round(sw / 2 - w / 2);
+  const cx  = Math.round(sw * 0.75 - w / 2);
   savedX    = cx;
   mainWindow.setPosition(cx, savedY, false);
-  console.log(`[Island] Re-centered at x=${cx} (50% of ${sw}px)`);
+  console.log(`[Island] Re-positioned at x=${cx} (75% of ${sw}px)`);
 }
 
 // ─── IPC Handlers ────────────────────────────────────────────────────────────
 ipcMain.on('resize-window', (event, { width, height }) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     const sw = screen.getPrimaryDisplay().bounds.width;
-    const cx = Math.round(sw / 2 - width / 2);   // always 50% center
+    const cx = Math.round(sw * 0.75 - width / 2);   // always 75% position
     mainWindow.setBounds({ x: cx, y: savedY, width, height }, true);
   }
 });
@@ -229,9 +181,9 @@ ipcMain.on('set-clickthrough', (event, val) => {
 // ─── Volume / Mute IPC ────────────────────────────────────────────────────────
 ipcMain.on('set-volume', (event, pct) => {
   const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-  exec(`pactl set-sink-volume @DEFAULT_SINK@ ${clamped}%`, (err) => {
+  const linear = (clamped / 100).toFixed(2);
+  exec(`wpctl set-volume @DEFAULT_AUDIO_SINK@ ${linear} 2>/dev/null || amixer set Master ${clamped}% 2>/dev/null`, (err) => {
     if (err) console.error('[Island] set-volume error:', err.message);
-    // Refresh audio state immediately so UI reflects change
     if (mainWindow && !mainWindow.isDestroyed()) {
       getAudioInfo().then(info => mainWindow.webContents.send('audio-update', info));
     }
@@ -239,7 +191,7 @@ ipcMain.on('set-volume', (event, pct) => {
 });
 
 ipcMain.on('toggle-mute', () => {
-  exec('pactl set-sink-mute @DEFAULT_SINK@ toggle', (err) => {
+  exec('wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle 2>/dev/null || amixer set Master toggle 2>/dev/null', (err) => {
     if (err) console.error('[Island] toggle-mute error:', err.message);
     if (mainWindow && !mainWindow.isDestroyed()) {
       getAudioInfo().then(info => mainWindow.webContents.send('audio-update', info));
@@ -251,7 +203,6 @@ ipcMain.on('toggle-mute', () => {
 app.whenReady().then(createWindow);
 
 app.on('window-all-closed', () => {
-  clearInterval(batteryInterval);
   clearInterval(audioInterval);
   app.quit();
 });

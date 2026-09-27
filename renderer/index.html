@@ -6,135 +6,191 @@
   <title>Fedora Dynamic Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <!-- ═══════════════════════ DYNAMIC ISLAND ═══════════════════════ -->
-  <div id="island" class="island collapsed">
+  <div id="island" class="island-wrapper collapsed">
+    <div class="island-bg">
 
-    <!-- Pill (always visible) -->
-    <div class="pill">
-      <!-- Left icons cluster -->
-      <div class="pill-left" id="pillLeft">
-        <!-- Battery icon -->
-        <div class="icon-wrap" id="batteryWrap" title="Battery">
-          <svg class="icon" id="batteryIcon" viewBox="0 0 24 24" fill="none">
-            <rect class="bat-body" x="1" y="7" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
-            <rect class="bat-fill" id="batFill" x="3" y="9" width="14" height="6" rx="1" fill="currentColor"/>
-            <path class="bat-tip" d="M19 10h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2" stroke="currentColor" stroke-width="1.5"/>
-            <path class="bat-bolt" id="batBolt" d="M9 7 7 12h4l-2 5" stroke="#FFD60A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="pill-label" id="batteryPct">—%</span>
-        </div>
+    <!-- Pill (always visible) — Music-focused -->
+    <div class="pill" id="musicPill">
 
-        <!-- Mic icon -->
-        <div class="icon-wrap hidden" id="micWrap" title="Microphone">
-          <svg class="icon" viewBox="0 0 24 24" fill="none">
-            <rect x="9" y="2" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M5 10a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <line x1="9" y1="21" x2="15" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <div class="pulse-ring" id="micPulse"></div>
-        </div>
+      <!-- Tiny spinning disc -->
+      <div class="pill-disc" id="pillDisc">
+        <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="10" cy="10" r="10" fill="#1c1c1e"/>
+          <circle cx="10" cy="10" r="4"  fill="#3a3a3c"/>
+          <circle cx="10" cy="10" r="1.4" fill="#636366"/>
+          <circle cx="10" cy="10" r="7"  stroke="#2c2c2e" stroke-width="0.6" fill="none"/>
+        </svg>
       </div>
 
-
-      <!-- Right icons cluster -->
-      <div class="pill-right" id="pillRight">
-        <!-- Speaker icon -->
-        <div class="icon-wrap" id="speakerWrap" title="Audio">
-          <svg class="icon" id="speakerIcon" viewBox="0 0 24 24" fill="none">
-            <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
-            <path class="wave wave1" d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <path class="wave wave2" d="M17.5 6.5a9 9 0 0 1 0 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <line class="mute-line" id="muteLine" x1="3" y1="3" x2="21" y2="21" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" style="display:none"/>
-          </svg>
-          <span class="pill-label vol-label" id="volLabel">—%</span>
-        </div>
-
-        <!-- Notification bell -->
-        <div class="icon-wrap hidden" id="notifWrap" title="Notification">
-          <svg class="icon" viewBox="0 0 24 24" fill="none">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <div class="notif-dot" id="notifDot"></div>
-        </div>
+      <!-- Scrolling song name -->
+      <div class="pill-marquee-wrap">
+        <span class="pill-marquee" id="pillTitle">System Audio</span>
       </div>
+
+      <!-- Mini EQ bars -->
+      <div class="pill-eq" id="pillEq">
+        <div class="peq-bar"></div>
+        <div class="peq-bar"></div>
+        <div class="peq-bar"></div>
+        <div class="peq-bar"></div>
+      </div>
+
+      <!-- Hidden compat elements (JS still references these) -->
+      <div class="icon-wrap hidden" id="micWrap" title="Microphone">
+        <svg class="icon" viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="2" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5 10a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="9" y1="21" x2="15" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <div class="pulse-ring" id="micPulse"></div>
+      </div>
+      <div class="icon-wrap hidden" id="speakerWrap" title="Audio">
+        <svg class="icon" id="speakerIcon" viewBox="0 0 24 24" fill="none">
+          <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+          <path class="wave wave1" d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path class="wave wave2" d="M17.5 6.5a9 9 0 0 1 0 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line class="mute-line" id="muteLine" x1="3" y1="3" x2="21" y2="21" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" style="display:none"/>
+        </svg>
+        <span class="pill-label vol-label" id="volLabel">—%</span>
+      </div>
+      <!-- Notification bell removed -->
     </div>
 
     <!-- ── Expanded Panels (shown when island expands) ── -->
     <div class="expanded-content" id="expandedContent">
+      <!-- Notification Panel removed -->
 
-      <!-- Battery Panel -->
-      <div class="panel" id="batteryPanel">
-        <div class="panel-header">
-          <svg class="panel-icon" viewBox="0 0 24 24" fill="none">
-            <rect x="1" y="7" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
-            <rect id="panelBatFill" x="3" y="9" width="14" height="6" rx="1" fill="currentColor"/>
-            <path d="M19 10h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="panel-title" id="panelBatTitle">Battery</span>
-        </div>
-        <div class="battery-bar-wrap">
-          <div class="battery-bar-bg">
-            <div class="battery-bar-fill" id="batteryBarFill"></div>
-            <div class="charging-shimmer" id="chargingShimmer"></div>
-          </div>
-          <span class="battery-pct-big" id="batteryPctBig">—%</span>
-        </div>
-        <div class="battery-status" id="batteryStatus">Checking…</div>
-      </div>
-
-      <!-- Notification Panel -->
-      <div class="panel hidden" id="notifPanel">
-        <div class="panel-header">
-          <svg class="panel-icon" viewBox="0 0 24 24" fill="none">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="panel-title">Notification</span>
-        </div>
-        <p class="notif-body" id="notifBody">No new notifications</p>
-      </div>
-
-      <!-- Audio Panel -->
+      <!-- ══════════ Apple-style Music Player Panel ══════════ -->
       <div class="panel hidden" id="audioPanel">
-        <div class="panel-header">
-          <svg class="panel-icon" viewBox="0 0 24 24" fill="none">
-            <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
-            <path d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <span class="panel-title" id="audioPanelTitle">Audio</span>
-          <!-- Mute toggle button -->
-          <button class="mute-btn" id="muteBtn" title="Toggle mute">
-            <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
-              <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
-              <path id="muteBtnWave" d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <line id="muteBtnLine" x1="3" y1="3" x2="21" y2="21" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" style="display:none"/>
+
+        <!-- Top row: album art + info + waveform -->
+        <div class="music-top">
+          <!-- Album art -->
+          <div class="album-art" id="albumArt">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="24" cy="24" r="24" fill="#1c1c1e"/>
+              <circle cx="24" cy="24" r="10" fill="#3a3a3c"/>
+              <circle cx="24" cy="24" r="3.5" fill="#636366"/>
+              <!-- vinyl grooves -->
+              <circle cx="24" cy="24" r="16" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+              <circle cx="24" cy="24" r="19" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+              <circle cx="24" cy="24" r="13" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- Song info -->
+          <div class="music-info">
+            <div class="music-title" id="musicTitle">System Audio</div>
+            <div class="music-artist" id="musicArtist">—</div>
+            <!-- music quality removed -->
+          </div>
+
+          <!-- Waveform / equalizer indicator (top-right) -->
+          <div class="waveform-indicator" id="waveformIndicator">
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+          </div>
+        </div>
+
+        <!-- Progress row -->
+        <div class="music-progress-row">
+          <span class="music-time" id="musicCurrentTime">0:00</span>
+          <div class="music-scrubber-wrap">
+            <input type="range" id="musicScrubber" class="music-scrubber" min="0" max="100" value="40" -webkit-app-region="no-drag">
+          </div>
+          <span class="music-time" id="musicTotalTime">0:00</span>
+        </div>
+
+        <!-- Controls row -->
+        <div class="music-controls">
+          <!-- Queue / list icon -->
+          <button class="ctrl-btn ctrl-sm" id="queueBtn" title="Queue">
+            <svg viewBox="0 0 24 24" fill="none">
+              <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="3" y1="18" x2="15" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <!-- Rewind -->
+          <button class="ctrl-btn ctrl-md" id="prevBtn" title="Previous">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="19,5 9,12 19,19" />
+              <rect x="4" y="5" width="3" height="14" rx="1"/>
+            </svg>
+          </button>
+
+          <!-- Play / Pause -->
+          <button class="ctrl-btn ctrl-lg" id="playPauseBtn" title="Play/Pause">
+            <!-- Pause icon (default) -->
+            <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="5" y="4" width="4" height="16" rx="1.5"/>
+              <rect x="15" y="4" width="4" height="16" rx="1.5"/>
+            </svg>
+            <!-- Play icon (hidden by default) -->
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+              <polygon points="6,4 20,12 6,20"/>
+            </svg>
+          </button>
+
+          <!-- Fast forward -->
+          <button class="ctrl-btn ctrl-md" id="nextBtn" title="Next">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5,5 15,12 5,19" />
+              <rect x="17" y="5" width="3" height="14" rx="1"/>
+            </svg>
+          </button>
+
+          <!-- AirPlay / device icon -->
+          <button class="ctrl-btn ctrl-sm" id="airplayBtn" title="Output Device">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="3" width="20" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/>
+              <polyline points="8,20 12,14 16,20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             </svg>
           </button>
         </div>
-        <!-- Volume slider -->
-        <div class="vol-slider-wrap">
-          <svg class="vol-icon-sm" viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
-          <input type="range" id="volSlider" min="0" max="100" value="65"
-                 class="vol-range" -webkit-app-region="no-drag">
-          <svg class="vol-icon-sm" viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </div>
-        <!-- Mic status -->
-        <div class="mic-viz" id="micViz">
-          <span class="mic-label">MIC</span>
+
+        <!-- Hidden mute btn kept for IPC compat -->
+        <button class="mute-btn hidden" id="muteBtn" title="Toggle mute">
+          <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+            <polygon points="11,5 6,9 2,9 2,15 6,15 11,19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+            <path id="muteBtnWave" d="M14.5 9a5 5 0 0 1 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line id="muteBtnLine" x1="3" y1="3" x2="21" y2="21" stroke="#FF453A" stroke-width="1.8" stroke-linecap="round" style="display:none"/>
+          </svg>
+        </button>
+
+        <!-- Volume row removed -->
+
+        <!-- Hidden mic viz kept for IPC compat -->
+        <div class="mic-viz hidden" id="micViz">
           <div class="mic-bars" id="micBars">
             <div class="bar"></div><div class="bar"></div><div class="bar"></div>
             <div class="bar"></div><div class="bar"></div>
           </div>
         </div>
-      </div>
 
+      </div>
+      <!-- end audioPanel -->
     </div>
+    <!-- end expandedContent -->
+
+    </div> <!-- end island-bg -->
+
+    <!-- Concave corner fillets & borders -->
+    <div class="notch-ear notch-ear-left"></div>
+    <div class="notch-ear notch-ear-right"></div>
+    <div class="island-border"></div>
   </div>
 
   <script src="app.js"></script>

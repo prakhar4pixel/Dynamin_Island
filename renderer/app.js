@@ -1,20 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════
-   FEDORA DYNAMIC ISLAND — app.js (renderer)
+   FEDORA DYNAMIC ISLAND — app.js (renderer)  Apple Edition
    ═══════════════════════════════════════════════════════════════ */
 
 const island        = document.getElementById('island');
-const batteryWrap   = document.getElementById('batteryWrap');
-const batteryPct    = document.getElementById('batteryPct');
-const batteryIcon   = document.getElementById('batteryIcon');
-const batFill       = document.getElementById('batFill');
-const batBolt       = document.getElementById('batBolt');
-const batteryBarFill= document.getElementById('batteryBarFill');
-const batteryPctBig = document.getElementById('batteryPctBig');
-const batteryStatus = document.getElementById('batteryStatus');
-const batteryPanel  = document.getElementById('batteryPanel');
-const panelBatFill  = document.getElementById('panelBatFill');
-const panelBatTitle = document.getElementById('panelBatTitle');
-const chargingShimmer = document.getElementById('chargingShimmer');
+// Removed battery elements
 
 const micWrap  = document.getElementById('micWrap');
 const micPulse = document.getElementById('micPulse');
@@ -23,200 +12,214 @@ const micBars  = document.getElementById('micBars');
 const speakerWrap = document.getElementById('speakerWrap');
 const speakerIcon = document.getElementById('speakerIcon');
 const muteLine    = document.getElementById('muteLine');
-const volLabel    = document.getElementById('volLabel');
-const volSlider   = document.getElementById('volSlider');   // real range input
-const muteBtn     = document.getElementById('muteBtn');
-const muteBtnLine = document.getElementById('muteBtnLine');
-const audioPanel  = document.getElementById('audioPanel');
-const audioPanelTitle = document.getElementById('audioPanelTitle');
+// Notification & volume references removed
 
-const notifWrap  = document.getElementById('notifWrap');
-const notifDot   = document.getElementById('notifDot');
-const notifPanel = document.getElementById('notifPanel');
-const notifBody  = document.getElementById('notifBody');
+// ─── Music Player Elements ────────────────────────────
+const albumArt        = document.getElementById('albumArt');
+const musicTitle      = document.getElementById('musicTitle');
+const musicArtist     = document.getElementById('musicArtist');
+const musicQuality    = document.getElementById('musicQuality');
+const waveformIndicator = document.getElementById('waveformIndicator');
+const musicScrubber   = document.getElementById('musicScrubber');
+const musicCurrentTime= document.getElementById('musicCurrentTime');
+const musicTotalTime  = document.getElementById('musicTotalTime');
+const playPauseBtn    = document.getElementById('playPauseBtn');
+const playIcon        = document.getElementById('playIcon');
+const pauseIcon       = document.getElementById('pauseIcon');
+const prevBtn         = document.getElementById('prevBtn');
+const nextBtn         = document.getElementById('nextBtn');
 
+
+// ─── Pill Music Strip Elements ───────────────────────
+const pillTitle = document.getElementById('pillTitle');
+const pillDisc  = document.getElementById('pillDisc');
+const pillEq    = document.getElementById('pillEq');
+const musicPill = document.getElementById('musicPill');
 // ─── State ────────────────────────────────────────────
 let state = {
-  battery: null,
   audio: null,
   expandedPanel: null,   // 'battery' | 'notif' | 'audio' | null
   lastNotif: null,
   expandTimer: null,
+  isPlaying: false,
+  scrubInterval: null,
+  currentSec: 0,
+  totalSec: 159,         // 2:39 demo
 };
 
 // ─── Utility ──────────────────────────────────────────
 function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
-function batColor(pct, charging) {
-  if (charging) return '#ffd60a';
-  if (pct <= 15) return '#ff453a';
-  if (pct <= 30) return '#ff9f0a';
-  return '#30d158';
+// batColor removed
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 // ─── Expand / Collapse ────────────────────────────────
 function setPanel(panel) {
-  // Toggle: click same panel → collapse
   if (state.expandedPanel === panel) {
     collapse();
     return;
   }
   state.expandedPanel = panel;
 
-  // Remove all expanded classes
-  island.classList.remove('expanded-battery', 'expanded-notif', 'expanded-audio');
+  island.classList.remove('expanded-audio');
 
-  // Hide all panels
-  batteryPanel.classList.add('hidden');
-  notifPanel.classList.add('hidden');
   audioPanel.classList.add('hidden');
 
   switch (panel) {
-    case 'battery':
-      island.classList.add('expanded-battery');
-      batteryPanel.classList.remove('hidden');
-      window.islandAPI.resizeWindow(320, 160);
-      break;
-    case 'notif':
-      island.classList.add('expanded-notif');
-      notifPanel.classList.remove('hidden');
-      window.islandAPI.resizeWindow(340, 140);
-      break;
     case 'audio':
       island.classList.add('expanded-audio');
       audioPanel.classList.remove('hidden');
-      window.islandAPI.resizeWindow(300, 170);
+      window.islandAPI.resizeWindow(412, 220);
       break;
   }
 
   clearTimeout(state.expandTimer);
-  // Auto-collapse after 6 seconds
-  state.expandTimer = setTimeout(() => collapse(), 6000);
+  state.expandTimer = setTimeout(() => collapse(), 8000);
 }
 
 function collapse() {
   state.expandedPanel = null;
   clearTimeout(state.expandTimer);
-  island.classList.remove('collapsed', 'expanded-battery', 'expanded-notif', 'expanded-audio');
+  island.classList.remove('collapsed', 'expanded-audio');
   island.classList.add('collapsed');
-  batteryPanel.classList.add('hidden');
-  notifPanel.classList.add('hidden');
   audioPanel.classList.add('hidden');
-  window.islandAPI.resizeWindow(260, 36);
+  window.islandAPI.resizeWindow(292, 36);
+  stopScrubInterval();
 }
 
-// ─── Battery Update ───────────────────────────────────
-function updateBattery(data) {
-  const { capacity, charging, status } = data;
-  const pct = clamp(capacity, 0, 100);
-  const color = batColor(pct, charging);
+// Battery update removed
 
-  // Pill
-  batteryPct.textContent = `${pct}%`;
-  batFill.style.fill = color;
-  batFill.setAttribute('width', String(Math.round(14 * pct / 100)));
-  batBolt.style.display = charging ? 'block' : 'none';
-  batteryWrap.classList.toggle('charging', charging);
-
-  // Island class
-  island.classList.toggle('charging', charging);
-  island.classList.toggle('low-bat', pct <= 15 && !charging);
-
-  // Expanded panel
-  const fillPct = `${pct}%`;
-  batteryBarFill.style.width = fillPct;
-  batteryBarFill.style.background = `linear-gradient(90deg, ${color}cc, ${color})`;
-  batteryPctBig.textContent = fillPct;
-  panelBatFill.style.fill = color;
-  panelBatFill.setAttribute('width', String(Math.round(14 * pct / 100)));
-
-  let statusText = status;
-  if (charging) statusText = `Charging · ${pct}%`;
-  else if (status === 'Full') statusText = 'Fully Charged';
-  else statusText = `${pct}% remaining`;
-  batteryStatus.textContent = statusText;
-  panelBatTitle.textContent = charging ? '⚡ Battery — Charging' : 'Battery';
-
-  // Auto-pop on plug in
-  if (state.battery && !state.battery.charging && charging) {
-    flashExpand('battery');
-  }
-  state.battery = data;
-}
-
-// ─── Audio Update ─────────────────────────────────────
 function updateAudio(data) {
-  const { micActive, speakerActive, volume, muted } = data;
+  const { micActive, speakerActive, volume, muted, musicInfo } = data;
 
-  // Mic
   micWrap.classList.toggle('hidden', !micActive);
   micWrap.classList.toggle('mic-on', micActive);
   micBars.classList.toggle('active', micActive);
 
-  // Speaker pill
-  volLabel.textContent = muted ? '🔇' : `${volume}%`;
   speakerWrap.classList.toggle('muted', muted);
-  muteLine.style.display = muted ? 'block' : 'none';
 
-  // Speaker wave visibility
   const waves = speakerIcon.querySelectorAll('.wave');
   waves.forEach(w => { w.style.opacity = muted ? '0.2' : '1'; });
 
-  // Volume slider — only update if user isn't dragging
-  if (document.activeElement !== volSlider) {
-    volSlider.value = muted ? 0 : volume;
-    volSlider.style.setProperty('--vol', `${muted ? 0 : volume}%`);
+  // Waveform active when speaker is playing
+  waveformIndicator.classList.toggle('active', speakerActive && !muted);
+  // Pill EQ active when audio is playing
+  if (pillEq) pillEq.classList.toggle('active', speakerActive && !muted);
+
+  if (musicInfo) {
+    state.isPlaying = musicInfo.status === 'Playing';
+    musicTitle.textContent = musicInfo.title;
+    if (pillTitle) pillTitle.textContent = musicInfo.title;
+    musicArtist.textContent = musicInfo.artist;
+
+    if (musicInfo.artUrl && musicInfo.artUrl.startsWith('file://')) {
+      albumArt.innerHTML = `<img src="${musicInfo.artUrl}" />`;
+    } else {
+      albumArt.innerHTML = `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="24" r="24" fill="#1c1c1e"/>
+        <circle cx="24" cy="24" r="10" fill="#3a3a3c"/>
+        <circle cx="24" cy="24" r="3.5" fill="#636366"/>
+        <circle cx="24" cy="24" r="16" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+        <circle cx="24" cy="24" r="19" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+        <circle cx="24" cy="24" r="13" stroke="#2c2c2e" stroke-width="0.8" fill="none"/>
+      </svg>`;
+    }
+    
+    if (pillDisc && state.isPlaying) pillDisc.classList.remove('paused');
+    else if (pillDisc) pillDisc.classList.add('paused');
+  } else {
+    state.isPlaying = false;
+    musicTitle.textContent = 'System Audio';
+    if (pillTitle) pillTitle.textContent = 'System Audio';
+    musicArtist.textContent = '—';
+    if (pillDisc) pillDisc.classList.add('paused');
   }
-
-  // Mute button state
-  if (muteBtnLine) muteBtnLine.style.display = muted ? 'block' : 'none';
-
-  // Panel title
-  audioPanelTitle.textContent = muted ? '🔇 Muted' : `🔊 ${volume}%`;
-
+  
+  updatePlayPauseIcon();
   state.audio = data;
 }
 
-// ─── Notification ─────────────────────────────────────
-function showNotification(data) {
-  const { body } = data;
-  notifBody.textContent = body || 'New notification';
-  notifWrap.classList.remove('hidden');
-
-  flashExpand('notif');
-  state.lastNotif = data;
-}
-
-// ─── Flash expand (auto-expand then collapse) ─────────
 function flashExpand(panel) {
   setPanel(panel);
 }
 
-// ─── Click Handlers ───────────────────────────────────
-batteryWrap.addEventListener('click', e => { e.stopPropagation(); setPanel('battery'); });
+function updatePlayPauseIcon() {
+  if (state.isPlaying) {
+    pauseIcon.style.display = '';
+    playIcon.style.display  = 'none';
+    albumArt.classList.add('spinning');
+    waveformIndicator.classList.add('active');
+    // Pill indicators
+    if (pillDisc) pillDisc.classList.remove('paused');
+    if (pillEq)   pillEq.classList.add('active');
+  } else {
+    pauseIcon.style.display = 'none';
+    playIcon.style.display  = '';
+    albumArt.classList.remove('spinning');
+    waveformIndicator.classList.remove('active');
+    // Pill indicators
+    if (pillDisc) pillDisc.classList.add('paused');
+    if (pillEq)   pillEq.classList.remove('active');
+  }
+}
+
+// ─── Music Control Buttons ────────────────────────────
+playPauseBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  state.isPlaying = !state.isPlaying;
+  updatePlayPauseIcon();
+  if (state.isPlaying) startScrubInterval();
+  else stopScrubInterval();
+  // Reset auto-collapse timer
+  clearTimeout(state.expandTimer);
+  state.expandTimer = setTimeout(() => collapse(), 8000);
+});
+
+prevBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  state.currentSec = Math.max(0, state.currentSec - 15);
+  updateScrubberDisplay();
+});
+
+nextBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  state.currentSec = Math.min(state.totalSec, state.currentSec + 15);
+  updateScrubberDisplay();
+});
+
+musicScrubber.addEventListener('input', e => {
+  e.stopPropagation();
+  const pct = parseFloat(e.target.value);
+  state.currentSec = Math.round(state.totalSec * pct / 100);
+  musicScrubber.style.setProperty('--prog', `${pct}%`);
+  musicCurrentTime.textContent = fmtTime(state.currentSec);
+  clearTimeout(state.expandTimer);
+  state.expandTimer = setTimeout(() => collapse(), 8000);
+});
+
+// click handler removed for battery
 speakerWrap.addEventListener('click', e => { e.stopPropagation(); setPanel('audio'); });
 micWrap.addEventListener('click', e => { e.stopPropagation(); setPanel('audio'); });
-notifWrap.addEventListener('click', e => { e.stopPropagation(); setPanel('notif'); });
+// Pill click opens music panel
+if (musicPill) musicPill.addEventListener('click', e => { e.stopPropagation(); setPanel('audio'); });
 island.addEventListener('click', () => collapse());
 
-// Prevent collapse when clicking expanded content
 document.querySelector('.expanded-content').addEventListener('click', e => e.stopPropagation());
 
-// ─── IPC Listeners ────────────────────────────────────
-window.islandAPI.onBatteryUpdate(updateBattery);
+// IPC battery removed
 window.islandAPI.onAudioUpdate(updateAudio);
-window.islandAPI.onSystemNotification(showNotification);
 
 // ─── Mouse enter/leave for click-through ─────────────
 island.addEventListener('mouseenter', () => window.islandAPI.setClickthrough(false));
 island.addEventListener('mouseleave', () => window.islandAPI.setClickthrough(false));
 
-// ─── Demo / Fallback (no battery on desktop) ─────────
-// Inject a fake battery update for desktops without /sys/class/power_supply
+// ─── Demo / Fallback ──────────────────────────────────
 setTimeout(() => {
-  if (!state.battery) {
-    updateBattery({ capacity: 85, charging: false, status: 'Discharging' });
-  }
   if (!state.audio) {
     updateAudio({ micActive: false, speakerActive: true, volume: 65, muted: false });
   }
@@ -227,26 +230,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') collapse();
 });
 
-// ─── Volume slider — drag to set system volume ────────────────────────
-volSlider.addEventListener('input', e => {
-  const pct = parseInt(e.target.value);
-  volSlider.style.setProperty('--vol', `${pct}%`);
-  volLabel.textContent = `${pct}%`;
-  window.islandAPI.setVolume(pct);
-});
+// Removed volume slider and mute listeners
 
-// ─── Mute toggle button ──────────────────────────────────────────
-muteBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  window.islandAPI.toggleMute();
-});
+// animate battery removed
 
-// ─── Animate battery icon on hover ───────────────────
-batteryWrap.addEventListener('mouseenter', () => {
-  batteryWrap.style.transform = 'scale(1.08)';
-});
-batteryWrap.addEventListener('mouseleave', () => {
-  batteryWrap.style.transform = '';
-});
-
-console.log('[Island] Renderer ready 🚀');
+console.log('[Island] Renderer ready 🚀 — Apple Edition');
