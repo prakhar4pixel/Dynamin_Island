@@ -38,6 +38,21 @@
         <div class="peq-bar"></div>
       </div>
 
+      <!-- Glowing Neon Pause/Play Button (right of notch's equalizer) -->
+      <button class="pill-ctrl-btn" id="pillPlayPauseBtn" title="Pause / Play">
+        <svg class="pill-ring-svg" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="14" class="ring-outer" />
+          <circle cx="16" cy="16" r="9.5" class="ring-inner" />
+          <g id="pillPauseIcon" class="pill-icon-g">
+            <rect x="11.5" y="10" width="3" height="12" rx="1" fill="#ff453a" />
+            <rect x="17.5" y="10" width="3" height="12" rx="1" fill="#ff453a" />
+          </g>
+          <g id="pillPlayIcon" class="pill-icon-g" style="display:none">
+            <polygon points="12,10 22,16 12,22" fill="#ff453a" />
+          </g>
+        </svg>
+      </button>
+
       <!-- Hidden compat elements (JS still references these) -->
       <div class="icon-wrap hidden" id="micWrap" title="Microphone">
         <svg class="icon" viewBox="0 0 24 24" fill="none">
@@ -86,18 +101,6 @@
           <div class="music-info">
             <div class="music-title" id="musicTitle">System Audio</div>
             <div class="music-artist" id="musicArtist">—</div>
-            <!-- music quality removed -->
-          </div>
-
-          <!-- Waveform / equalizer indicator (top-right) -->
-          <div class="waveform-indicator" id="waveformIndicator">
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
-            <div class="wv-bar"></div>
           </div>
         </div>
 

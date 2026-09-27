@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('islandAPI', {
   recenterWindow: () => ipcRenderer.send('recenter-window'),
   setVolume: (pct) => ipcRenderer.send('set-volume', pct),
   toggleMute: () => ipcRenderer.send('toggle-mute'),
+  mediaCommand: (cmd, arg) => ipcRenderer.send('media-command', cmd, arg),
 });

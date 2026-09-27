@@ -199,6 +199,39 @@ ipcMain.on('toggle-mute', () => {
   });
 });
 
+// ─── Media Controls IPC ───────────────────────────────────────────────────────
+ipcMain.on('media-command', (event, cmd, arg) => {
+  let playerctlCmd = '';
+  let dbusAction = '';
+
+  if (cmd === 'previous') {
+    playerctlCmd = 'playerctl previous';
+    dbusAction = 'Previous';
+  } else if (cmd === 'next') {
+    playerctlCmd = 'playerctl next';
+    dbusAction = 'Next';
+  } else if (cmd === 'play-pause') {
+    playerctlCmd = 'playerctl play-pause';
+    dbusAction = 'PlayPause';
+  } else if (cmd === 'seek' && (typeof arg === 'number' || typeof arg === 'string')) {
+    playerctlCmd = `playerctl position ${arg}`;
+    dbusAction = `Seek:${arg}`;
+  }
+
+  if (playerctlCmd) {
+    const pyScript = path.join(__dirname, 'control_mpris.py');
+    const fullCmd = `${playerctlCmd} 2>/dev/null || python3 ${pyScript} ${dbusAction}`;
+    exec(fullCmd, () => {
+      getAudioInfo().then(async info => {
+        const musicInfo = await getMusicInfo();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('audio-update', { ...info, musicInfo });
+        }
+      });
+    });
+  }
+});
+
 // ─── App Lifecycle ────────────────────────────────────────────────────────────
 app.whenReady().then(createWindow);
 

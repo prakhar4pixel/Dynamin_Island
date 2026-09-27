@@ -19,7 +19,6 @@ const albumArt        = document.getElementById('albumArt');
 const musicTitle      = document.getElementById('musicTitle');
 const musicArtist     = document.getElementById('musicArtist');
 const musicQuality    = document.getElementById('musicQuality');
-const waveformIndicator = document.getElementById('waveformIndicator');
 const musicScrubber   = document.getElementById('musicScrubber');
 const musicCurrentTime= document.getElementById('musicCurrentTime');
 const musicTotalTime  = document.getElementById('musicTotalTime');
@@ -28,13 +27,16 @@ const playIcon        = document.getElementById('playIcon');
 const pauseIcon       = document.getElementById('pauseIcon');
 const prevBtn         = document.getElementById('prevBtn');
 const nextBtn         = document.getElementById('nextBtn');
-
+const beatTracer      = document.getElementById('beatTracer');
 
 // ─── Pill Music Strip Elements ───────────────────────
 const pillTitle = document.getElementById('pillTitle');
 const pillDisc  = document.getElementById('pillDisc');
 const pillEq    = document.getElementById('pillEq');
 const musicPill = document.getElementById('musicPill');
+const pillPlayPauseBtn = document.getElementById('pillPlayPauseBtn');
+const pillPauseIcon     = document.getElementById('pillPauseIcon');
+const pillPlayIcon      = document.getElementById('pillPlayIcon');
 // ─── State ────────────────────────────────────────────
 let state = {
   audio: null,
@@ -88,11 +90,23 @@ function collapse() {
   island.classList.remove('collapsed', 'expanded-audio');
   island.classList.add('collapsed');
   audioPanel.classList.add('hidden');
-  window.islandAPI.resizeWindow(292, 36);
-  stopScrubInterval();
+  window.islandAPI.resizeWindow(292, 35);
 }
 
 // Battery update removed
+
+function updateScrubberDisplay() {
+  if (state.totalSec > 0) {
+    const pct = (state.currentSec / state.totalSec) * 100;
+    musicScrubber.value = pct;
+    musicScrubber.style.setProperty('--prog', `${pct}%`);
+  } else {
+    musicScrubber.value = 0;
+    musicScrubber.style.setProperty('--prog', '0%');
+  }
+  musicCurrentTime.textContent = fmtTime(state.currentSec);
+  musicTotalTime.textContent = fmtTime(state.totalSec);
+}
 
 function updateAudio(data) {
   const { micActive, speakerActive, volume, muted, musicInfo } = data;
@@ -106,16 +120,23 @@ function updateAudio(data) {
   const waves = speakerIcon.querySelectorAll('.wave');
   waves.forEach(w => { w.style.opacity = muted ? '0.2' : '1'; });
 
-  // Waveform active when speaker is playing
-  waveformIndicator.classList.toggle('active', speakerActive && !muted);
-  // Pill EQ active when audio is playing
+  // Pill EQ & Beat tracer active when audio is playing
   if (pillEq) pillEq.classList.toggle('active', speakerActive && !muted);
+  if (beatTracer) beatTracer.classList.toggle('active', speakerActive && !muted);
 
   if (musicInfo) {
     state.isPlaying = musicInfo.status === 'Playing';
     musicTitle.textContent = musicInfo.title;
     if (pillTitle) pillTitle.textContent = musicInfo.title;
     musicArtist.textContent = musicInfo.artist;
+
+    if (musicInfo.length && musicInfo.length > 0) {
+      state.totalSec = musicInfo.length;
+    }
+    if (typeof musicInfo.position === 'number') {
+      state.currentSec = musicInfo.position;
+    }
+    updateScrubberDisplay();
 
     if (musicInfo.artUrl && musicInfo.artUrl.startsWith('file://')) {
       albumArt.innerHTML = `<img src="${musicInfo.artUrl}" />`;
@@ -152,16 +173,18 @@ function updatePlayPauseIcon() {
   if (state.isPlaying) {
     pauseIcon.style.display = '';
     playIcon.style.display  = 'none';
+    if (pillPauseIcon) pillPauseIcon.style.display = '';
+    if (pillPlayIcon)  pillPlayIcon.style.display  = 'none';
     albumArt.classList.add('spinning');
-    waveformIndicator.classList.add('active');
     // Pill indicators
     if (pillDisc) pillDisc.classList.remove('paused');
     if (pillEq)   pillEq.classList.add('active');
   } else {
     pauseIcon.style.display = 'none';
     playIcon.style.display  = '';
+    if (pillPauseIcon) pillPauseIcon.style.display = 'none';
+    if (pillPlayIcon)  pillPlayIcon.style.display  = '';
     albumArt.classList.remove('spinning');
-    waveformIndicator.classList.remove('active');
     // Pill indicators
     if (pillDisc) pillDisc.classList.add('paused');
     if (pillEq)   pillEq.classList.remove('active');
@@ -169,27 +192,36 @@ function updatePlayPauseIcon() {
 }
 
 // ─── Music Control Buttons ────────────────────────────
+if (pillPlayPauseBtn) {
+  pillPlayPauseBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    window.islandAPI.mediaCommand('play-pause');
+    state.isPlaying = !state.isPlaying;
+    updatePlayPauseIcon();
+  });
+}
+
 playPauseBtn.addEventListener('click', e => {
   e.stopPropagation();
+  window.islandAPI.mediaCommand('play-pause');
   state.isPlaying = !state.isPlaying;
   updatePlayPauseIcon();
-  if (state.isPlaying) startScrubInterval();
-  else stopScrubInterval();
-  // Reset auto-collapse timer
   clearTimeout(state.expandTimer);
   state.expandTimer = setTimeout(() => collapse(), 8000);
 });
 
 prevBtn.addEventListener('click', e => {
   e.stopPropagation();
-  state.currentSec = Math.max(0, state.currentSec - 15);
-  updateScrubberDisplay();
+  window.islandAPI.mediaCommand('previous');
+  clearTimeout(state.expandTimer);
+  state.expandTimer = setTimeout(() => collapse(), 8000);
 });
 
 nextBtn.addEventListener('click', e => {
   e.stopPropagation();
-  state.currentSec = Math.min(state.totalSec, state.currentSec + 15);
-  updateScrubberDisplay();
+  window.islandAPI.mediaCommand('next');
+  clearTimeout(state.expandTimer);
+  state.expandTimer = setTimeout(() => collapse(), 8000);
 });
 
 musicScrubber.addEventListener('input', e => {
@@ -198,6 +230,15 @@ musicScrubber.addEventListener('input', e => {
   state.currentSec = Math.round(state.totalSec * pct / 100);
   musicScrubber.style.setProperty('--prog', `${pct}%`);
   musicCurrentTime.textContent = fmtTime(state.currentSec);
+});
+
+musicScrubber.addEventListener('change', e => {
+  e.stopPropagation();
+  const pct = parseFloat(e.target.value);
+  const targetSec = Math.round(state.totalSec * pct / 100);
+  window.islandAPI.mediaCommand('seek', targetSec);
+  state.currentSec = targetSec;
+  updateScrubberDisplay();
   clearTimeout(state.expandTimer);
   state.expandTimer = setTimeout(() => collapse(), 8000);
 });

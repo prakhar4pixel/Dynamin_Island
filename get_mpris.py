@@ -36,11 +36,21 @@ def get_media_info():
             
         art_url = str(metadata.get('mpris:artUrl', ''))
         
+        position_us = 0
+        try:
+            position_us = props.Get('org.mpris.MediaPlayer2.Player', 'Position')
+        except Exception:
+            pass
+
+        length_us = metadata.get('mpris:length', 0)
+
         return {
             'status': str(status),
             'title': str(title),
             'artist': str(artist),
-            'artUrl': art_url
+            'artUrl': art_url,
+            'position': int(position_us / 1000000) if position_us else 0,
+            'length': int(length_us / 1000000) if length_us else 0
         }
     except Exception as e:
         return None

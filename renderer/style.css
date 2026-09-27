@@ -72,15 +72,15 @@ html, body {
 /* ─── Island Wrapper ──────────────────────────────── */
 .island-wrapper {
   position: relative;
-  /* width/height transitions */
+  /* width/height transitions — slowed & silky smooth Apple easing */
   transition:
-    width  0.42s cubic-bezier(0.32, 1.25, 0.54, 1),
-    height 0.42s cubic-bezier(0.32, 1.25, 0.54, 1),
-    border-radius 0.4s cubic-bezier(0.32, 1.25, 0.54, 1),
-    box-shadow 0.3s ease;
+    width  0.58s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease;
   will-change: width, height, border-radius, transform;
   transform-origin: top center;
-  animation: islandAppear 0.65s cubic-bezier(0.22, 1.0, 0.36, 1.0) both;
+  animation: islandAppear 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
   border-radius: 0 0 16px 16px;
   cursor: pointer;
 }
@@ -88,7 +88,7 @@ html, body {
 /* ─── Collapsed state — flat top, rounded bottom ───── */
 .island-wrapper.collapsed {
   width: 292px; /* 260 + 32 */
-  height: 34px;
+  height: 33px;
 }
 
 /* ─── Expanded states — flat top, curved rect bottom ── */
@@ -149,14 +149,61 @@ html, body {
   mask-image: radial-gradient(circle at 100% 100%, transparent 15.5px, black 16px);
   -webkit-mask-image: radial-gradient(circle at 100% 100%, transparent 15.5px, black 16px);
 }
-/* Removed old hard borders to fix visual tearing */
+
+/* ─── Thin, Smooth Rainbow Neon Outline ──────────────── */
+.island-border {
+  position: absolute;
+  top: 0; left: 16px; right: 16px; bottom: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 10;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    #ff2d55 0%,
+    #af52de 25%,
+    #007aff 50%,
+    #00d4aa 75%,
+    #ff2d55 100%
+  );
+  background-size: 300% 300%;
+  animation: 
+    rainbowFlow 7s ease-in-out infinite alternate,
+    neonPulse 3.5s ease-in-out infinite alternate;
+  -webkit-mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+
+@keyframes rainbowFlow {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes neonPulse {
+  0% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 3px rgba(255, 45, 85, 0.45)) drop-shadow(0 0 8px rgba(175, 82, 222, 0.25));
+  }
+  50% {
+    opacity: 0.95;
+    filter: drop-shadow(0 0 6px rgba(0, 122, 255, 0.6)) drop-shadow(0 0 12px rgba(0, 212, 170, 0.4));
+  }
+  100% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 3px rgba(255, 45, 85, 0.45)) drop-shadow(0 0 8px rgba(175, 82, 222, 0.25));
+  }
+}
 /* Removed old expanded styles */
 .pill {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 24px 0 22px; /* 8+16, 6+16 */
-  height: 34px;
+  height: 33px;
   position: relative;
   z-index: 2;
   -webkit-app-region: drag;
@@ -205,7 +252,7 @@ html, body {
   100% { transform: translateX(-60%); }
 }
 
-/* Mini 4-bar EQ */
+/* Mini 4-bar EQ (Collapsed Pill) */
 .pill-eq {
   display: flex;
   align-items: flex-end;
@@ -218,18 +265,123 @@ html, body {
 .peq-bar {
   width: 3px;
   border-radius: 2px;
-  background: rgba(255,255,255,0.55);
+  background: linear-gradient(to top, #ff2d55, #af52de, #00d4aa);
   height: 4px;
+  transition: height 0.15s ease, opacity 0.2s ease;
+  opacity: 0.5;
 }
 
-.pill-eq.active .peq-bar:nth-child(1) { animation: peqAnim 0.7s 0.00s ease-in-out infinite alternate; }
-.pill-eq.active .peq-bar:nth-child(2) { animation: peqAnim 0.7s 0.15s ease-in-out infinite alternate; }
-.pill-eq.active .peq-bar:nth-child(3) { animation: peqAnim 0.7s 0.07s ease-in-out infinite alternate; }
-.pill-eq.active .peq-bar:nth-child(4) { animation: peqAnim 0.7s 0.21s ease-in-out infinite alternate; }
+.pill-eq.active .peq-bar {
+  opacity: 1;
+}
 
-@keyframes peqAnim {
-  from { height: 3px;  opacity: 0.45; }
-  to   { height: 13px; opacity: 1; }
+.pill-eq.active .peq-bar:nth-child(1) { animation: beatPulse1 0.68s 0.00s ease-in-out infinite alternate; }
+.pill-eq.active .peq-bar:nth-child(2) { animation: beatPulse2 0.62s 0.12s ease-in-out infinite alternate; }
+.pill-eq.active .peq-bar:nth-child(3) { animation: beatPulse3 0.74s 0.06s ease-in-out infinite alternate; }
+.pill-eq.active .peq-bar:nth-child(4) { animation: beatPulse2 0.60s 0.18s ease-in-out infinite alternate; }
+
+/* ─── Glowing Neon Pause Button (right of EQ) ───────── */
+.pill-ctrl-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(20, 10, 10, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+  padding: 0;
+  margin-left: 2px;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+  box-shadow: 0 0 6px rgba(255, 69, 58, 0.3);
+}
+
+.pill-ctrl-btn:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(255, 69, 58, 0.6);
+}
+
+.pill-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ring-outer {
+  fill: none;
+  stroke: #ff3b30;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 2px #ff453a);
+  opacity: 0.9;
+  animation: ringGlow 3s ease-in-out infinite alternate;
+}
+
+.ring-inner {
+  fill: none;
+  stroke: #ff9f0a;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px #ff9f0a);
+  opacity: 0.85;
+  animation: ringGlow 3s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes ringGlow {
+  0%   { opacity: 0.7; stroke: #ff3b30; }
+  50%  { opacity: 1.0; stroke: #ff9f0a; }
+  100% { opacity: 0.7; stroke: #ff453a; }
+}
+
+/* ─── Audio-Reactive Beat Tracer (Expanded Panel) ───── */
+.beat-tracer {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  padding: 3px 6px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.btr-bar {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to top, #ff2d55, #af52de, #00d4aa);
+  transition: height 0.15s ease, opacity 0.2s ease;
+  opacity: 0.4;
+}
+
+.beat-tracer.active .btr-bar {
+  opacity: 1;
+}
+
+.beat-tracer.active .btr-bar:nth-child(1) { animation: beatPulse1 0.70s 0.00s ease-in-out infinite alternate; }
+.beat-tracer.active .btr-bar:nth-child(2) { animation: beatPulse2 0.64s 0.11s ease-in-out infinite alternate; }
+.beat-tracer.active .btr-bar:nth-child(3) { animation: beatPulse3 0.76s 0.05s ease-in-out infinite alternate; }
+.beat-tracer.active .btr-bar:nth-child(4) { animation: beatPulse2 0.62s 0.16s ease-in-out infinite alternate; }
+.beat-tracer.active .btr-bar:nth-child(5) { animation: beatPulse1 0.72s 0.08s ease-in-out infinite alternate; }
+
+@keyframes beatPulse1 {
+  0%   { height: 4px;  filter: drop-shadow(0 0 2px rgba(255, 45, 85, 0.5)); }
+  50%  { height: 16px; filter: drop-shadow(0 0 4px rgba(175, 82, 222, 0.8)); }
+  100% { height: 6px;  filter: drop-shadow(0 0 2px rgba(0, 212, 170, 0.5)); }
+}
+
+@keyframes beatPulse2 {
+  0%   { height: 5px;  filter: drop-shadow(0 0 2px rgba(0, 122, 255, 0.5)); }
+  50%  { height: 18px; filter: drop-shadow(0 0 4px rgba(255, 45, 85, 0.8)); }
+  100% { height: 4px;  filter: drop-shadow(0 0 2px rgba(175, 82, 222, 0.5)); }
+}
+
+@keyframes beatPulse3 {
+  0%   { height: 4px;  filter: drop-shadow(0 0 2px rgba(175, 82, 222, 0.5)); }
+  50%  { height: 14px; filter: drop-shadow(0 0 4px rgba(0, 212, 170, 0.8)); }
+  100% { height: 8px;  filter: drop-shadow(0 0 2px rgba(255, 45, 85, 0.5)); }
 }
 
 .pill-left, .pill-right {
@@ -282,8 +434,8 @@ html, body {
   opacity: 0;
   transform: scale(0.96) translateY(-4px);
   transition:
-    opacity 0.28s ease 0.08s,
-    transform 0.32s cubic-bezier(0.32, 1.25, 0.54, 1) 0.06s;
+    opacity 0.38s ease 0.08s,
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.06s;
   pointer-events: none;
 }
 
@@ -295,7 +447,7 @@ html, body {
 
 /* ─── Panel ─────────────────────────────────────────── */
 .panel {
-  animation: fadeSlideIn 0.3s var(--transition-spring);
+  animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes fadeSlideIn {
@@ -535,37 +687,7 @@ html, body {
   letter-spacing: 0.02em;
 }
 
-/* ─── Waveform indicator (top-right) ────────────────── */
-.waveform-indicator {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 22px;
-  flex-shrink: 0;
-  padding-top: 6px;
-}
 
-.wv-bar {
-  width: 3px;
-  border-radius: 2px;
-  background: rgba(255,255,255,0.7);
-  height: 5px;
-  transition: height 0.1s ease;
-}
-
-/* Animate waveform bars when audio is active */
-.waveform-indicator.active .wv-bar:nth-child(1) { animation: wv 0.8s 0.00s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(2) { animation: wv 0.8s 0.11s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(3) { animation: wv 0.8s 0.06s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(4) { animation: wv 0.8s 0.16s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(5) { animation: wv 0.8s 0.04s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(6) { animation: wv 0.8s 0.13s ease-in-out infinite alternate; }
-.waveform-indicator.active .wv-bar:nth-child(7) { animation: wv 0.8s 0.08s ease-in-out infinite alternate; }
-
-@keyframes wv {
-  from { height: 3px;  opacity: 0.5; }
-  to   { height: 18px; opacity: 1; }
-}
 
 /* ─── Progress / Scrubber ───────────────────────────── */
 .music-progress-row {
